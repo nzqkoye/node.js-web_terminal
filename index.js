@@ -5,7 +5,7 @@ const crypto = require("crypto");
 const { spawn } = require("child_process");
 const os = require("os");
 
-const PORT = process.env.PORT || 8080;
+const PORT = process.env.PORT || 8100;
 const HOST = "0.0.0.0";
 
 function log(msg) {
