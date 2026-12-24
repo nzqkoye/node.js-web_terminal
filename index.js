@@ -6,7 +6,7 @@ const { spawn } = require("child_process");
 const os = require("os");
 
 const PORT = process.env.PORT || 8100;
-const HOST = "0.0.0.0";
+const HOST = process.env.IP || '::';
 
 function log(msg) {
     process.stdout.write(`[WebTerminal] ${msg}\n`);
