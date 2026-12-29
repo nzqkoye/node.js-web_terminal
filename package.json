@@ -2,7 +2,7 @@
 "name": "node.js-web_terminal",
 "version": "1.0.0",
 "description": "",
-"main": "index.js",
+"main": "index-ht.js",
 "engines": {
 "node": "20.x"
 },
