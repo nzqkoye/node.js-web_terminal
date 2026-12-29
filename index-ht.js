@@ -100,18 +100,20 @@ function createSession() {
     sessions.set(sid, session);
 
     const command =
-        "python3 -u -c \"import pty; pty.spawn(['/bin/bash','-i'])\" " +
+        "python3 -u -c \"import pty; pty.spawn(['/bin/bash','-l','-i'])\" " +
         "2>/dev/null || " +
-        "python -u -c \"import pty; pty.spawn(['/bin/bash','-i'])\" " +
+        "python -u -c \"import pty; pty.spawn(['/bin/bash','-l','-i'])\" " +
         "2>/dev/null || " +
-        "exec /bin/bash -i";
+        "exec /bin/bash -l -i";
 
     const shell = spawn("sh", ["-c", command], {
         cwd: os.homedir(),
         env: {
             ...process.env,
+            PATH: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
             TERM: "xterm-256color",
-            COLORTERM: "truecolor"
+            COLORTERM: "truecolor",
+            BASH_ENV: "/etc/bash.bashrc"
         },
         stdio: ["pipe", "pipe", "pipe"]
     });
