@@ -5,6 +5,9 @@ const http = require("http");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 const os = require("os");
+const fs = require("fs");
+const https = require("https");
+const path = require("path");
 
 const PORT = process.env.PORT || 8100;
 const HOST = process.env.IP || "::";
@@ -20,6 +23,42 @@ const MAX_EVENTS = 2000;
 
 function log(msg) {
     process.stdout.write(`[WebTerminal] ${msg}\n`);
+}
+
+// ==================== 0. curl 就绪检查 ====================
+
+let curlBinDir = "";
+
+function ensureCurl() {
+    const arch = os.arch() === "arm64" ? "aarch64" : "amd64";
+    curlBinDir = path.join(os.homedir(), "bin");
+    const curlPath = path.join(curlBinDir, "curl");
+
+    if (fs.existsSync(curlPath)) {
+        log(`curl 已就绪: ${curlPath}`);
+        return;
+    }
+
+    log(`正在下载静态 curl (${arch})...`);
+    fs.mkdirSync(curlBinDir, { recursive: true });
+
+    const url = `https://github.com/moparisthebest/static-curl/releases/latest/download/curl-${arch}`;
+    const file = fs.createWriteStream(curlPath);
+
+    https.get(url, res => {
+        if (res.statusCode !== 200) {
+            log(`curl 下载失败: HTTP ${res.statusCode}`);
+            return;
+        }
+        res.pipe(file);
+        file.on("finish", () => {
+            file.close();
+            fs.chmodSync(curlPath, 0o755);
+            log(`curl 下载完成: ${curlPath}`);
+        });
+    }).on("error", err => {
+        log(`curl 下载异常: ${err.message}`);
+    });
 }
 
 // ==================== 1. 身份验证 ====================
@@ -110,7 +149,7 @@ function createSession() {
         cwd: os.homedir(),
         env: {
             ...process.env,
-            PATH: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            PATH: curlBinDir ? curlBinDir + ":/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" : "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
             TERM: "xterm-256color",
             COLORTERM: "truecolor",
             BASH_ENV: "/etc/bash.bashrc"
@@ -540,6 +579,7 @@ const server = http.createServer(async (req, res) => {
 // ==================== 6. 启动 ====================
 
 server.listen(PORT, HOST, () => {
+    ensureCurl();
     log("======================================");
     log("HTTP WebTerminal 启动成功");
     log("监听端口: " + PORT);
